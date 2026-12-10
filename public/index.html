@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeleDock — Telegram bot manager</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0c'/%3E%3Cpath d='M7 9h18v3.4H18.2V25h-4.4V12.4H7z' fill='%23ededed'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">TeleDock</div>
+    <div class="tagline" data-i18n="brandTag">Telegram bot manager</div>
+  </div>
+  <div class="top-stats">
+    <span class="stat"><i class="led" id="netLed"></i><span id="netLabel">Offline</span></span>
+    <span class="stat"><i class="led ok" id="runLed"></i><b id="statRunning">0</b> <span data-i18n="runningLabel">running</span></span>
+    <span class="stat"><b id="statTotal">0</b> <span data-i18n="totalLabel">total</span></span>
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="btnLang" title="Switch interface language (EN / RU)">RU</button>
+    <button class="btn ghost" id="btnExit" data-i18n="exit" data-i18n-title="exitTitle" title="Stop all bots and shut TeleDock down">Exit</button>
+    <button class="btn btn-primary" id="btnAdd" data-i18n="newBot">New bot</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <aside class="sidebar">
+    <div class="search-wrap">
+      <input id="search" type="text" data-i18n-ph="searchPlaceholder" placeholder="Search bots" autocomplete="off" spellcheck="false">
+      <span class="search-count" id="searchCount"></span>
+    </div>
+    <div id="botList" class="bot-list"></div>
+    <div class="sidebar-foot">
+      <span id="hostLabel">127.0.0.1</span>
+      <span class="dim"><span data-i18n="versionShort">v</span><span id="appVersion">1.0.0</span> · <span data-i18n="pythonLabel">Python</span> <span id="pyVersion">3</span></span>
+    </div>
+  </aside>
+
+  <section class="console-panel">
+    <div class="console-head">
+      <div class="console-title">
+        <span class="c-icon" id="cIcon">◈</span>
+        <div class="c-text">
+          <h2 id="cName">No bot selected</h2>
+          <div class="meta" id="cMeta">Select a bot or add a new one.</div>
+        </div>
+      </div>
+      <div class="console-actions">
+        <button class="btn" id="btnStart" data-i18n="start" data-i18n-title="start" title="Start bot">Start</button>
+        <button class="btn" id="btnStop" data-i18n="stop" data-i18n-title="stop" title="Stop bot">Stop</button>
+        <button class="btn" id="btnRestart" data-i18n="restart" data-i18n-title="restart" title="Restart bot">Restart</button>
+        <button class="btn ghost" id="btnClean" data-i18n="clearLogs" data-i18n-title="clearLogs" title="Clear logs">Clear logs</button>
+        <button class="btn ghost" id="btnEdit" data-i18n="edit" data-i18n-title="edit" title="Edit bot">Edit</button>
+      </div>
+    </div>
+
+    <div class="term" id="term">
+      <div class="term-body" id="termBody"></div>
+      <div class="term-empty" id="termEmpty">
+        <div class="empty-title" id="emptyTitle">No bots yet</div>
+        <div class="empty-hint" id="emptyHint">Add your first bot to get started.</div>
+        <button class="btn btn-primary" id="btnAddEmpty" data-i18n="newBot">Add bot</button>
+      </div>
+    </div>
+
+    <div class="term-foot">
+      <span class="foot-status" id="termStatus">Offline</span>
+      <span class="foot-cmd" id="termCmd">—</span>
+      <span class="foot-count" id="termCount">0 lines</span>
+    </div>
+  </section>
+</main>
+
+<!-- ===================== editor modal ===================== -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <span class="modal-title" id="modalTitle">New bot</span>
+      <button class="x" id="modalClose" aria-label="Close">×</button>
+    </div>
+
+    <form id="botForm" autocomplete="off">
+      <div class="grid-two">
+        <label class="field">
+          <span class="label" data-i18n="nameLabel">Name</span>
+          <input id="fName" type="text" placeholder="My bot" maxlength="80" required>
+        </label>
+        <label class="field narrow">
+          <span class="label" data-i18n="iconLabel">Icon</span>
+          <input id="fIcon" type="text" placeholder="◈" maxlength="4">
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="label" data-i18n="scriptLabel">Script (.py)</span>
+        <div class="input-row">
+          <input id="fScript" type="text" placeholder="C:\bots\mybot\bot.py" required>
+          <button type="button" class="btn ghost" data-pick="file" data-target="fScript" data-i18n="browse">Browse</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span class="label" data-i18n="cwdLabel">Working directory</span>
+        <div class="input-row">
+          <input id="fCwd" type="text" placeholder="C:\bots\mybot">
+          <button type="button" class="btn ghost" data-pick="dir" data-target="fCwd" data-i18n="browse">Browse</button>
+          <button type="button" class="btn ghost" id="btnOpenFolder" data-i18n="open" data-i18n-title="open" title="Open in file explorer">Open</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span class="label"><span data-i18n="pythonInterpreter">Python interpreter</span> <span class="hint" data-i18n="pythonHint">leave empty to use the system Python</span></span>
+        <div class="input-row">
+          <input id="fPython" type="text" placeholder="C:\bots\mybot\.venv\Scripts\python.exe">
+          <button type="button" class="btn ghost" id="btnDetectVenv" data-i18n="detectVenv">Detect venv</button>
+        </div>
+      </label>
+
+      <label class="field">
+        <span class="label"><span data-i18n="tokenLabel">Bot token</span> <span class="hint" data-i18n="tokenHint">stored locally · masked after saving</span></span>
+        <div class="input-row">
+          <input id="fToken" type="text" placeholder="123456:ABC-DEF..." spellcheck="false">
+          <button type="button" class="btn ghost" id="btnCheckToken" data-i18n="check">Check</button>
+        </div>
+        <div class="field-note" id="tokenNote"></div>
+      </label>
+
+      <div class="field">
+        <span class="label" data-i18n="envLabel">Environment variables</span>
+        <div class="env-list" id="envList"></div>
+        <button type="button" class="btn ghost small" id="btnAddEnv" data-i18n="addVar">Add variable</button>
+      </div>
+
+      <div class="flags">
+        <label class="flag"><input type="checkbox" id="fAutostart"><span class="switch"></span><span data-i18n="autostartLabel">Autostart on app launch</span></label>
+        <label class="flag"><input type="checkbox" id="fAutoRestart"><span class="switch"></span><span data-i18n="autoRestartLabel">Auto-restart on crash</span></label>
+      </div>
+
+      <div class="starter">
+        <label class="starter-field">
+          <span class="label" data-i18n="templateLabel">Starter template</span>
+          <select id="fTemplate"></select>
+        </label>
+        <div class="starter-actions">
+          <button type="button" class="btn ghost" id="btnScaffold" data-i18n="genBtn">Generate bot.py</button>
+          <button type="button" class="btn ghost" id="btnScaffoldInstall" data-i18n="genInstallBtn">Generate &amp; install</button>
+          <button type="button" class="btn ghost" id="btnInstallReqs" data-i18n="installReqsBtn">Install requirements</button>
+          <button type="button" class="btn" id="btnOpenBuilder" data-i18n="buildBlocksBtn">Build from blocks</button>
+          <button type="button" class="btn" id="btnEditBuilder" data-i18n="editBuilderBtn" hidden>Edit in builder</button>
+        </div>
+      </div>
+      <div class="field-note" id="templateDesc"></div>
+      <label class="flag starter-flag"><input type="checkbox" id="fCreateDir"><span class="switch"></span><span data-i18n="createDirLabel">Create folder if missing</span></label>
+      <div class="field-note" id="starterNote"></div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn danger" id="btnDelete" data-i18n="deleteBot">Delete bot</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn ghost" id="btnCancel" data-i18n="cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btnSave" data-i18n="saveBot">Save bot</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== bot builder ===================== -->
+<div class="overlay builder-overlay" id="builderOverlay" hidden>
+  <div class="builder" role="dialog" aria-modal="true" aria-labelledby="builderTitle">
+    <div class="modal-head">
+      <span class="modal-title" id="builderTitle">Bot builder</span>
+      <div class="builder-head-right">
+        <span class="builder-framework">aiogram 3</span>
+        <button class="x" id="builderClose" aria-label="Close">×</button>
+      </div>
+    </div>
+
+    <div class="builder-setup">
+      <label class="field">
+        <span class="label" data-i18n="builderName">Name</span>
+        <input id="bName" type="text" placeholder="My bot" maxlength="80">
+      </label>
+      <label class="field">
+        <span class="label" data-i18n="builderFolder">Folder</span>
+        <div class="input-row">
+          <input id="bCwd" type="text" placeholder="C:\bots\mybot">
+          <button type="button" class="btn ghost" id="btnBuilderPick" data-i18n="browse">Browse</button>
+        </div>
+      </label>
+      <label class="field">
+        <span class="label"><span data-i18n="builderToken">Bot token</span> <span class="hint" data-i18n="builderTokenHint">optional now</span></span>
+        <input id="bToken" type="text" placeholder="123456:ABC-DEF..." spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="label" data-i18n="builderPython">Python interpreter</span>
+        <input id="bPython" type="text" data-i18n-ph="builderPythonPlaceholder" placeholder="leave empty for the system Python">
+      </label>
+      <div class="builder-flags">
+        <label class="flag"><input type="checkbox" id="bCreateDir"><span class="switch"></span><span data-i18n="builderCreateDir">Create folder if missing</span></label>
+        <label class="flag"><input type="checkbox" id="bAutostart"><span class="switch"></span><span data-i18n="builderAutostart">Autostart</span></label>
+        <label class="flag"><input type="checkbox" id="bAutoRestart"><span class="switch"></span><span data-i18n="builderAutoRestart">Auto-restart</span></label>
+      </div>
+    </div>
+
+    <div class="builder-body">
+      <div class="builder-blocks" id="builderBlocks"></div>
+      <div class="builder-preview">
+        <div class="preview-head">
+          <span>bot.py</span>
+          <span id="builderReq">aiogram 3</span>
+        </div>
+        <pre class="preview-code" id="builderCode"></pre>
+        <div class="builder-note" id="builderNote"></div>
+      </div>
+    </div>
+
+    <div class="builder-foot">
+      <button type="button" class="btn danger" id="btnBuilderCancel" data-i18n="builderCancel">Cancel</button>
+      <div class="spacer"></div>
+      <button type="button" class="btn ghost" id="btnBuilderGenerate" data-i18n="builderGen">Generate bot.py</button>
+      <button type="button" class="btn btn-primary" id="btnBuilderInstall" data-i18n="builderGenInstall">Generate &amp; install</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="/i18n.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

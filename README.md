@@ -71,7 +71,9 @@ current address is shown in the bottom-left corner.
 ## Adding a bot
 
 1. Click **New bot**.
-2. Enter a name; the icon can stay as it is.
+2. Enter a name. The icon is optional: pick a glyph from the presets, or click
+   the preview / **Upload image** to use a picture (it is cropped to a 64×64 PNG
+   and stored with the bot).
 3. **Script (.py)** — path to your `.py` file (**Browse** opens a file dialog).
 4. **Working directory** — the bot folder. If left empty, the script folder is
    used.
@@ -157,6 +159,8 @@ picked from the browser locale.
 
 - The bot list is stored in `data/bots.json` and survives restarts.
 - 10 ready-made templates and a block builder with a live `bot.py` preview.
+- Custom bot icons: 18 preset glyphs or an uploaded image (resized to 64×64
+  PNG and kept inside `data/bots.json`).
 - RU / EN interface switch with a remembered choice.
 - Live log per bot: stdout, stderr and timestamped system messages; history is
   written to `data/logs/<id>.log`.
@@ -292,7 +296,9 @@ python teledock.py   :: то же самое из терминала
 ## Как добавить бота
 
 1. Нажмите **New bot**.
-2. Введите имя; иконку можно оставить по умолчанию.
+2. Введите имя. Иконка необязательна: выберите символ из пресетов или нажмите
+   на превью / **Upload image**, чтобы поставить картинку (она обрезается до
+   PNG 64×64 и сохраняется вместе с ботом).
 3. **Script (.py)** — путь к вашему `.py` (кнопка **Browse** откроет файловый
    диалог).
 4. **Working directory** — папка бота. Если оставить пустой, берётся папка
@@ -378,6 +384,8 @@ python teledock.py   :: то же самое из терминала
 
 - Список ботов сохраняется в `data/bots.json` и переживает перезапуск.
 - 10 готовых шаблонов и блочный конструктор с живым предпросмотром `bot.py`.
+- Кастомные иконки ботов: 18 пресетов или загруженная картинка (обрезается до
+  PNG 64×64 и хранится в `data/bots.json`).
 - Переключение языка интерфейса RU / EN с сохранением выбора.
 - Живой лог каждого бота: stdout, stderr и системные сообщения с временем;
   история пишется в `data/logs/<id>.log`.

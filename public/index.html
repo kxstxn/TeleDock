@@ -82,15 +82,23 @@
     </div>
 
     <form id="botForm" autocomplete="off">
-      <div class="grid-two">
-        <label class="field">
-          <span class="label" data-i18n="nameLabel">Name</span>
-          <input id="fName" type="text" placeholder="My bot" maxlength="80" required>
-        </label>
-        <label class="field narrow">
-          <span class="label" data-i18n="iconLabel">Icon</span>
-          <input id="fIcon" type="text" placeholder="◈" maxlength="4">
-        </label>
+      <label class="field">
+        <span class="label" data-i18n="nameLabel">Name</span>
+        <input id="fName" type="text" placeholder="My bot" maxlength="80" required>
+      </label>
+
+      <div class="field icon-field">
+        <span class="label"><span data-i18n="iconLabel">Icon</span> <span class="hint" data-i18n="iconHint">pick a symbol or upload an image</span></span>
+        <div class="icon-editor">
+          <button type="button" class="icon-preview" id="iconPreview" data-i18n-title="iconUploadHint" title="Upload an image">◈</button>
+          <div class="icon-actions">
+            <button type="button" class="btn ghost small" id="btnIconUpload" data-i18n="uploadIcon">Upload image</button>
+            <button type="button" class="btn ghost small" id="btnIconReset" data-i18n="resetIcon">Reset</button>
+            <input type="file" id="iconFile" accept="image/*" hidden>
+          </div>
+        </div>
+        <div class="icon-presets" id="iconPresets"></div>
+        <div class="field-note" id="iconNote"></div>
       </div>
 
       <label class="field">

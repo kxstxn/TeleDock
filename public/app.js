@@ -29,6 +29,7 @@ const state = {
   builderMetaLoaded: false,
   builderPreviewTimer: null,
   builderPreviewSeq: 0,
+  editorIcon: "\u25c8",
 };
 
 function esc(value) {
@@ -46,6 +47,22 @@ function basename(path) {
   if (!path) return "";
   const parts = String(path).split(/[\\/]/);
   return parts[parts.length - 1] || path;
+}
+
+const ICON_PRESETS = [
+  "◈", "◆", "●", "▲", "■", "◇", "○", "△", "□",
+  "✦", "✧", "✚", "✳", "☰", "⌁", "⬢", "⬡", "⌘",
+];
+
+function isImageIcon(icon) {
+  return typeof icon === "string" && icon.startsWith("data:image/");
+}
+
+function iconMarkup(icon) {
+  if (isImageIcon(icon)) {
+    return '<img class="icon-img" src="' + esc(icon) + '" alt="">';
+  }
+  return esc(icon || "◈");
 }
 
 function currentBot() {
@@ -194,7 +211,7 @@ function renderList() {
     return (
       '<div class="bot-row' + active + '" data-id="' + esc(bot.id) + '" title="' + esc(bot.script || "") + '">' +
         '<i class="led ' + esc(status) + '"></i>' +
-        '<div class="bot-icon">' + esc(bot.icon || "◈") + "</div>" +
+        '<div class="bot-icon">' + iconMarkup(bot.icon) + "</div>" +
         '<div class="bot-info">' +
           '<div class="bot-name">' + esc(bot.name) + "</div>" +
           '<div class="bot-sub">' + sub + "</div>" +
@@ -225,7 +242,7 @@ function renderConsoleHead() {
   const bot = currentBot();
   const rt = (bot && bot.runtime) || {};
 
-  $("#cIcon").textContent = bot ? (bot.icon || "◈") : "◈";
+  $("#cIcon").innerHTML = bot ? iconMarkup(bot.icon) : "◈";
   $("#cName").textContent = bot ? bot.name : t("noBotSelected");
 
   if (!bot) {
@@ -486,6 +503,85 @@ function starterNote(text, cls) {
   note($("#starterNote"), text, cls);
 }
 
+function buildIconPresets() {
+  const box = $("#iconPresets");
+  if (!box || box.childElementCount) return;
+  box.innerHTML = ICON_PRESETS.map((icon) =>
+    '<button type="button" class="icon-choice" data-icon="' + esc(icon) + '">' + esc(icon) + "</button>"
+  ).join("");
+}
+
+function currentEditorIcon() {
+  return state.editorIcon || "\u25c8";
+}
+
+function refreshIconPreview() {
+  const icon = currentEditorIcon();
+  $("#iconPreview").innerHTML = iconMarkup(icon);
+  $$("#iconPresets .icon-choice").forEach((btn) => {
+    btn.classList.toggle(
+      "active",
+      !isImageIcon(icon) && btn.getAttribute("data-icon") === icon
+    );
+  });
+}
+
+function setEditorIcon(icon) {
+  const value = icon || "\u25c8";
+  state.editorIcon = value;
+  if (isImageIcon(value)) {
+    note($("#iconNote"), t("iconImageReady"), "ok");
+  } else {
+    note($("#iconNote"), "");
+  }
+  refreshIconPreview();
+}
+
+function loadIconImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+async function readIconFile(file) {
+  if (!file) return;
+  if (!file.type || !file.type.startsWith("image/")) {
+    note($("#iconNote"), t("iconBadType"), "bad");
+    return;
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    note($("#iconNote"), t("iconTooLarge"), "bad");
+    return;
+  }
+  note($("#iconNote"), t("iconProcessing"), "busy");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadIconImage(url);
+    if (!img.naturalWidth || !img.naturalHeight) throw new Error("empty image");
+    const size = 64;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight);
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    const data = canvas.toDataURL("image/png");
+    if (data.length > 90000) throw new Error("icon too large");
+    state.editorIcon = data;
+    refreshIconPreview();
+    note($("#iconNote"), t("iconImageReady"), "ok");
+  } catch (_) {
+    note($("#iconNote"), t("iconReadFailed"), "bad");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function resetDeleteBtn() {
   const btn = $("#btnDelete");
   if (!btn) return;
@@ -501,7 +597,8 @@ function openEditor(bot) {
 
   $("#modalTitle").textContent = bot ? t("modalEdit") : t("modalNew");
   $("#fName").value = bot ? bot.name || "" : "";
-  $("#fIcon").value = bot ? bot.icon || "◈" : "◈";
+  buildIconPresets();
+  setEditorIcon(bot ? bot.icon || "◈" : "◈");
   $("#fScript").value = bot ? bot.script || "" : "";
   $("#fCwd").value = bot ? bot.cwd || "" : "";
   $("#fPython").value = bot ? bot.python || "" : "";
@@ -543,7 +640,7 @@ function collectForm() {
   });
   return {
     name: $("#fName").value.trim(),
-    icon: $("#fIcon").value.trim() || "◈",
+    icon: currentEditorIcon(),
     script: $("#fScript").value.trim(),
     cwd: $("#fCwd").value.trim(),
     python: $("#fPython").value.trim(),
@@ -1073,6 +1170,19 @@ function wire() {
     if (state.editing) openBuilder(state.editing);
   });
   $("#btnAddEnv").addEventListener("click", () => addEnvRow("", ""));
+
+  $("#iconPreview").addEventListener("click", () => $("#iconFile").click());
+  $("#btnIconUpload").addEventListener("click", () => $("#iconFile").click());
+  $("#iconFile").addEventListener("change", async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    await readIconFile(file);
+  });
+  $("#btnIconReset").addEventListener("click", () => setEditorIcon("◈"));
+  $("#iconPresets").addEventListener("click", (ev) => {
+    const btn = ev.target.closest(".icon-choice");
+    if (btn) setEditorIcon(btn.getAttribute("data-icon"));
+  });
 
   $("#builderClose").addEventListener("click", () => closeBuilder(true));
   $("#btnBuilderCancel").addEventListener("click", () => closeBuilder(true));

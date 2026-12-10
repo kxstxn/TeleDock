@@ -488,6 +488,54 @@ body {
 }
 .label .hint { color: var(--dim); font-size: 10.5px; margin-left: 4px; }
 
+/* icon picker */
+.icon-field { gap: 8px; }
+.icon-editor { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.icon-preview {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 18px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.12s, color 0.12s;
+}
+.icon-preview:hover { color: var(--text); border-color: var(--border-strong); }
+.icon-preview .icon-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.icon-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.icon-actions .btn { height: 32px; }
+.icon-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 30px);
+  gap: 6px;
+  margin-top: 2px;
+}
+.icon-choice {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.icon-choice:hover { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+.icon-choice.active { color: var(--text); border-color: var(--border-strong); background: var(--surface-2); }
+.bot-icon .icon-img,
+.c-icon .icon-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 input[type="text"], select {
   width: 100%;
   height: 34px;
@@ -836,6 +884,9 @@ textarea:focus { border-color: #5b5e63; }
   .console-actions .btn { flex: 1; padding: 0 6px; font-size: 11.5px; }
   .term-body { font-size: 11.5px; }
   .grid-two { grid-template-columns: 1fr; }
+  .icon-editor { gap: 8px; }
+  .icon-preview { width: 40px; height: 40px; }
+  .icon-actions .btn { height: 30px; padding: 0 7px; font-size: 11px; }
   .modal-foot { flex-wrap: wrap; }
   .modal-foot .btn { flex: 1; }
   .builder-overlay { padding: 8px; }

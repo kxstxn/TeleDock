@@ -11,6 +11,7 @@ import atexit
 import json
 import os
 import queue
+import re
 import shutil
 import signal
 import socket
@@ -45,6 +46,9 @@ HISTORY_LIMIT = 400
 MASK = "\u2022\u2022\u2022\u2022\u2022\u2022"
 SECRET_HINTS = ("TOKEN", "SECRET", "PASSWORD", "PASS", "APIKEY", "API_KEY", "PRIVATE", "HASH")
 MAX_AUTO_RESTARTS = 10
+DEFAULT_ICON = "\u25c8"
+MAX_ICON_CHARS = 100000
+ICON_IMAGE_RE = re.compile(r"^data:image/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$")
 
 STORE_LOCK = threading.RLock()
 LOG_FILE_LOCK = threading.Lock()
@@ -86,6 +90,18 @@ def mask_env(env):
 
 def is_masked(value):
     return isinstance(value, str) and value.startswith(MASK)
+
+
+def normalize_icon(value):
+    """Keep a short text glyph or a small base64 image data URL."""
+    text = str(value or "").strip()
+    if not text:
+        return DEFAULT_ICON
+    if text.startswith("data:"):
+        if len(text) <= MAX_ICON_CHARS and ICON_IMAGE_RE.match(text):
+            return text
+        return DEFAULT_ICON
+    return text[:4] or DEFAULT_ICON
 
 
 def default_python():
@@ -915,7 +931,7 @@ class Handler(BaseHTTPRequestHandler):
                     env_out[key] = old_env[key]
                 elif not is_masked(value):
                     env_out[key] = value
-        icon = (body.get("icon") or old.get("icon") or "\u25c8").strip()[:4] or "\u25c8"
+        icon = normalize_icon(body.get("icon") or old.get("icon"))
         if "python" in body:
             python_exe = (body.get("python") or "").strip() or default_python()
         else:
@@ -1049,7 +1065,6 @@ class Handler(BaseHTTPRequestHandler):
         existing = find_bot(bot_id) if bot_id else None
         payload = {
             "name": name,
-            "icon": body.get("icon") or "\u25c8",
             "script": script,
             "cwd": cwd,
             "python": (body.get("python") or "").strip(),
@@ -1057,6 +1072,9 @@ class Handler(BaseHTTPRequestHandler):
             "autoRestart": bool(body.get("autoRestart")),
             "builder": {"config": cfg},
         }
+        icon_in = (body.get("icon") or "").strip()
+        if icon_in:
+            payload["icon"] = normalize_icon(icon_in)
         if "env" in body:
             payload["env"] = body.get("env")
         if body.get("username"):
